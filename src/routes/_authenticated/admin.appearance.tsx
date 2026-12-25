@@ -351,6 +351,44 @@ function AppearanceEditor() {
     }
   }
 
+  async function handleBannerSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Pilih gambar PNG, JPG, atau WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran gambar banner maksimal 5 MB.");
+      return;
+    }
+
+    setUploadingBanner(true);
+    try {
+      const dataUrl = await uploadUserAsset(profile.id, file, "banners");
+      const patch: AppearancePatch = { campaign_banner_url: dataUrl };
+      setDraft({ profile: patch });
+      await save.mutateAsync(patch);
+      toast.success("Banner campaign diperbarui.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal mengunggah banner campaign.");
+    } finally {
+      setUploadingBanner(false);
+    }
+  }
+
+  async function removeCampaignBanner() {
+    const patch: AppearancePatch = { campaign_banner_url: null };
+    setDraft({ profile: patch });
+    try {
+      await save.mutateAsync(patch);
+      toast.success("Banner campaign dihapus.");
+    } catch {
+      return;
+    }
+  }
+
   const accent = accentOf(profile.accent_color);
 
   return (

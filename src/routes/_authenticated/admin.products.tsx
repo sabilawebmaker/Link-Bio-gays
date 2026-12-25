@@ -224,6 +224,48 @@ function ProductDialog({
             <p className="text-[11px] text-muted-foreground">Logo akan tampil di bagian atas produk samping label.</p>
           </div>
           <div className="space-y-1.5">
+            <Label>Logo Marketplace (opsional)</Label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                aria-pressed={values.platform === ""}
+                onClick={() => set("platform", "")}
+                className={`flex h-11 items-center justify-center rounded-xl border-2 px-2 text-xs font-semibold transition ${
+                  values.platform === "" ? "border-primary bg-secondary text-foreground" : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                Tidak ada
+              </button>
+              <button
+                type="button"
+                aria-pressed={values.platform === "shopee"}
+                onClick={() => set("platform", "shopee")}
+                className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-xs font-semibold transition ${
+                  values.platform === "shopee"
+                    ? "border-primary bg-secondary text-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <img src={MARKETPLACE_PLATFORMS.shopee.logo} alt="Shopee" className="h-5 w-5 rounded object-contain" />
+                Shopee
+              </button>
+              <button
+                type="button"
+                aria-pressed={values.platform === "tiktok"}
+                onClick={() => set("platform", "tiktok")}
+                className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-xs font-semibold transition ${
+                  values.platform === "tiktok"
+                    ? "border-primary bg-secondary text-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <img src={MARKETPLACE_PLATFORMS.tiktok.logo} alt="TikTok Shop" className="h-5 w-5 rounded object-contain" />
+                TikTok Shop
+              </button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">Logo akan tampil di bagian atas produk samping label.</p>
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="product-desc">Deskripsi</Label>
             <Input id="product-desc" value={values.description} onChange={(e) => set("description", e.target.value)} placeholder="Deskripsi singkat produk" />
           </div>
