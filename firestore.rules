@@ -1,0 +1,462 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global hardened helper primitives
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(username) {
+      return username is string
+        && username.size() >= 3
+        && username.size() <= 30
+        && username.matches('^[a-z0-9][a-z0-9-]{2,29}$');
+    }
+
+    function isValidDateId(dateId) {
+      return dateId is string
+        && dateId.size() == 10
+        && dateId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidImageRef(val, maxLen) {
+      return val == null || (
+        val is string
+        && val.size() <= maxLen
+        && (
+          val.size() == 0
+          || val.matches('^https?://.+')
+          || val.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$')
+        )
+      );
+    }
+
+    function isOpacity(val) {
+      return val is number && val >= 0 && val <= 100;
+    }
+
+    function isNonNegInt(val) {
+      return val is int && val >= 0;
+    }
+
+    function isPublicProfile(profileId) {
+      return exists(/databases/$(database)/documents/profiles/$(profileId))
+        && get(/databases/$(database)/documents/profiles/$(profileId)).data.is_public == true;
+    }
+
+    // ------------------------------------------------------------------
+    // Entity validation blueprints
+    // ------------------------------------------------------------------
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 320
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameReservation(data, username) {
+      return data.keys().hasAll(['username', 'profile_id', 'createdAt'])
+        && data.keys().hasOnly(['username', 'profile_id', 'createdAt'])
+        && data.username == username
+        && isValidUsername(data.username)
+        && isValidId(data.profile_id)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSocialsList(socials) {
+      return socials is list
+        && socials.size() <= 9
+        && (
+          socials.size() == 0
+          || (
+            socials[0] is map
+            && socials[0].keys().hasOnly(['platform', 'url'])
+            && socials[0].platform is string && socials[0].platform.size() <= 40
+            && socials[0].url is string && socials[0].url.size() <= 2048
+          )
+        );
+    }
+
+    function isValidProfile(data, profileId) {
+      let requiredKeys = [
+        'id', 'username', 'display_name', 'bio', 'avatar_url',
+        'accent_color', 'font_family', 'layout', 'button_style',
+        'background_style', 'background_video_path', 'background_overlay_opacity',
+        'link_card_size', 'link_card_shape', 'link_card_color', 'link_card_position', 'link_card_opacity',
+        'product_card_size', 'product_card_shape', 'product_card_color', 'product_card_position', 'product_card_opacity',
+        'socials', 'seo_title', 'seo_description', 'is_public', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly([
+          'id', 'username', 'display_name', 'bio', 'avatar_url',
+          'accent_color', 'font_family', 'layout', 'button_style',
+          'background_style', 'background_video_path', 'background_overlay_opacity',
+          'link_card_size', 'link_card_shape', 'link_card_color', 'link_card_position', 'link_card_opacity',
+          'product_card_size', 'product_card_shape', 'product_card_color', 'product_card_position', 'product_card_opacity',
+          'socials', 'seo_title', 'seo_description', 'campaign_banner_url', 'is_public', 'createdAt', 'updatedAt'
+        ])
+        && data.id == profileId
+        && isValidId(data.id)
+        && isValidUsername(data.username)
+        && data.display_name is string && data.display_name.size() <= 120
+        && data.bio is string && data.bio.size() <= 1000
+        && isValidImageRef(data.avatar_url, 250000)
+        && data.accent_color is string && data.accent_color.size() <= 40
+        && data.font_family is string && data.font_family.size() <= 40
+        && data.layout in ['stacked', 'left']
+        && data.button_style in ['solid', 'soft', 'outline']
+        && data.background_style in ['plain', 'soft', 'gradient', 'dots', 'grid', 'sunset', 'video']
+        && isNullableString(data.background_video_path, 500)
+        && isOpacity(data.background_overlay_opacity)
+        && data.link_card_size in ['compact', 'standard', 'wide']
+        && data.link_card_shape in ['oval', 'rounded', 'square']
+        && data.link_card_color is string && data.link_card_color.size() <= 40
+        && data.link_card_position in ['left', 'center', 'right']
+        && isOpacity(data.link_card_opacity)
+        && data.product_card_size in ['compact', 'standard', 'wide']
+        && data.product_card_shape in ['oval', 'rounded', 'square']
+        && data.product_card_color is string && data.product_card_color.size() <= 40
+        && data.product_card_position in ['left', 'center', 'right']
+        && isOpacity(data.product_card_opacity)
+        && isValidSocialsList(data.socials)
+        && isNullableString(data.seo_title, 160)
+        && isNullableString(data.seo_description, 320)
+        && (!('campaign_banner_url' in data) || isValidImageRef(data.campaign_banner_url, 250000))
+        && data.is_public is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLink(data, profileId) {
+      let requiredKeys = [
+        'profile_id', 'title', 'url', 'description', 'icon',
+        'position', 'is_active', 'click_count', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.profile_id == profileId
+        && isValidId(data.profile_id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 2048
+        && data.description is string && data.description.size() <= 400
+        && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 40
+        && isNonNegInt(data.position)
+        && data.is_active is bool
+        && isNonNegInt(data.click_count)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, profileId) {
+      let requiredKeys = [
+        'profile_id', 'title', 'url', 'description', 'image_url',
+        'price', 'badge', 'position', 'is_active', 'click_count', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly([
+          'profile_id', 'title', 'url', 'description', 'image_url',
+          'price', 'badge', 'platform', 'position', 'is_active', 'click_count', 'createdAt', 'updatedAt'
+        ])
+        && data.profile_id == profileId
+        && isValidId(data.profile_id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 2048
+        && data.description is string && data.description.size() <= 600
+        && isValidImageRef(data.image_url, 250000)
+        && data.price is string && data.price.size() <= 60
+        && data.badge is string && data.badge.size() <= 60
+        && (!('platform' in data) || data.platform in ['', 'shopee', 'tiktok'])
+        && isNonNegInt(data.position)
+        && data.is_active is bool
+        && isNonNegInt(data.click_count)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStats(data, profileId) {
+      return data.keys().hasAll(['profile_id', 'viewsTotal', 'clicksTotal', 'productClicksTotal'])
+        && data.keys().hasOnly(['profile_id', 'viewsTotal', 'clicksTotal', 'productClicksTotal'])
+        && data.profile_id == profileId
+        && isValidId(data.profile_id)
+        && isNonNegInt(data.viewsTotal)
+        && isNonNegInt(data.clicksTotal)
+        && isNonNegInt(data.productClicksTotal);
+    }
+
+    function isValidDailyView(data, profileId, dateId) {
+      return data.keys().hasAll(['profile_id', 'date', 'views'])
+        && data.keys().hasOnly(['profile_id', 'date', 'views'])
+        && data.profile_id == profileId
+        && isValidId(data.profile_id)
+        && data.date == dateId
+        && isValidDateId(data.date)
+        && isNonNegInt(data.views);
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — strictly private PII
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // /usernames/{username} — unique slug reservations
+    // ------------------------------------------------------------------
+    match /usernames/{username} {
+      allow get: if isValidUsername(username);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && isValidUsernameReservation(incoming(), username)
+        && incoming().profile_id == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/profiles/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidUsername(username)
+        && existing().profile_id == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // /profiles/{profileId} — public creator bio (no PII)
+    // ------------------------------------------------------------------
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId) && (isOwner(profileId) || existing().is_public == true);
+      allow list: if existing().is_public == true;
+      allow create: if isOwner(profileId)
+        && isValidId(profileId)
+        && isValidProfile(incoming(), profileId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/usernames/$(incoming().username))
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.profile_id == profileId;
+      allow update: if isOwner(profileId)
+        && isValidId(profileId)
+        && isValidProfile(incoming(), profileId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().username == existing().username
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'display_name', 'bio', 'avatar_url',
+              'accent_color', 'font_family', 'layout', 'button_style',
+              'background_style', 'background_video_path', 'background_overlay_opacity',
+              'link_card_size', 'link_card_shape', 'link_card_color', 'link_card_position', 'link_card_opacity',
+              'product_card_size', 'product_card_shape', 'product_card_color', 'product_card_position', 'product_card_opacity',
+              'socials', 'seo_title', 'seo_description', 'campaign_banner_url', 'is_public', 'updatedAt'
+            ])
+          )
+          || (
+            incoming().username != existing().username
+            && existsAfter(/databases/$(database)/documents/usernames/$(incoming().username))
+            && getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.profile_id == profileId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'display_name', 'bio', 'avatar_url',
+              'accent_color', 'font_family', 'layout', 'button_style',
+              'background_style', 'background_video_path', 'background_overlay_opacity',
+              'link_card_size', 'link_card_shape', 'link_card_color', 'link_card_position', 'link_card_opacity',
+              'product_card_size', 'product_card_shape', 'product_card_color', 'product_card_position', 'product_card_opacity',
+              'socials', 'seo_title', 'seo_description', 'campaign_banner_url', 'is_public', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isOwner(profileId) && isValidId(profileId);
+
+      // Subcollection: /profiles/{profileId}/links/{linkId}
+      match /links/{linkId} {
+        allow get: if isValidId(profileId)
+          && isValidId(linkId)
+          && (isOwner(profileId) || (existing().is_active == true && isPublicProfile(profileId)));
+        allow list: if isOwner(profileId)
+          || (existing().is_active == true && isPublicProfile(profileId));
+        allow create: if isOwner(profileId)
+          && isValidId(profileId)
+          && isValidId(linkId)
+          && isValidLink(incoming(), profileId)
+          && incoming().click_count == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(profileId));
+        allow update: if isValidId(profileId)
+          && isValidId(linkId)
+          && isValidLink(incoming(), profileId)
+          && (
+            (
+              isOwner(profileId)
+              && incoming().profile_id == existing().profile_id
+              && incoming().createdAt == existing().createdAt
+              && incoming().click_count == existing().click_count
+              && incoming().updatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'url', 'description', 'icon', 'position', 'is_active', 'updatedAt'
+              ])
+            )
+            || (
+              isPublicProfile(profileId)
+              && existing().is_active == true
+              && incoming().profile_id == existing().profile_id
+              && incoming().createdAt == existing().createdAt
+              && incoming().click_count == existing().click_count + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['click_count'])
+            )
+          );
+        allow delete: if isOwner(profileId) && isValidId(profileId) && isValidId(linkId);
+      }
+
+      // Subcollection: /profiles/{profileId}/products/{productId}
+      match /products/{productId} {
+        allow get: if isValidId(profileId)
+          && isValidId(productId)
+          && (isOwner(profileId) || (existing().is_active == true && isPublicProfile(profileId)));
+        allow list: if isOwner(profileId)
+          || (existing().is_active == true && isPublicProfile(profileId));
+        allow create: if isOwner(profileId)
+          && isValidId(profileId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), profileId)
+          && incoming().click_count == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(profileId));
+        allow update: if isValidId(profileId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), profileId)
+          && (
+            (
+              isOwner(profileId)
+              && incoming().profile_id == existing().profile_id
+              && incoming().createdAt == existing().createdAt
+              && incoming().click_count == existing().click_count
+              && incoming().updatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'url', 'description', 'image_url', 'price', 'badge', 'platform', 'position', 'is_active', 'updatedAt'
+              ])
+            )
+            || (
+              isPublicProfile(profileId)
+              && existing().is_active == true
+              && incoming().profile_id == existing().profile_id
+              && incoming().createdAt == existing().createdAt
+              && incoming().click_count == existing().click_count + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['click_count'])
+            )
+          );
+        allow delete: if isOwner(profileId) && isValidId(profileId) && isValidId(productId);
+      }
+
+      // Subcollection: /profiles/{profileId}/stats/{statId}
+      match /stats/{statId} {
+        allow get: if isValidId(profileId) && statId == 'summary' && isOwner(profileId);
+        allow list: if false;
+        allow create: if isValidId(profileId)
+          && statId == 'summary'
+          && isValidStats(incoming(), profileId)
+          && (
+            (
+              isOwner(profileId)
+              && incoming().viewsTotal == 0
+              && incoming().clicksTotal == 0
+              && incoming().productClicksTotal == 0
+            )
+            || (
+              isPublicProfile(profileId)
+              && incoming().viewsTotal <= 1
+              && incoming().clicksTotal <= 1
+              && incoming().productClicksTotal <= 1
+              && (incoming().viewsTotal + incoming().clicksTotal + incoming().productClicksTotal) == 1
+            )
+          );
+        allow update: if isValidId(profileId)
+          && statId == 'summary'
+          && isValidStats(incoming(), profileId)
+          && isPublicProfile(profileId)
+          && incoming().profile_id == existing().profile_id
+          && (
+            (
+              incoming().viewsTotal == existing().viewsTotal + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['viewsTotal'])
+            )
+            || (
+              incoming().clicksTotal == existing().clicksTotal + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['clicksTotal'])
+            )
+            || (
+              incoming().productClicksTotal == existing().productClicksTotal + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['productClicksTotal'])
+            )
+          );
+        allow delete: if isOwner(profileId) && isValidId(profileId) && statId == 'summary';
+      }
+
+      // Subcollection: /profiles/{profileId}/dailyViews/{dateId}
+      match /dailyViews/{dateId} {
+        allow get: if isValidId(profileId)
+          && isValidDateId(dateId)
+          && (isOwner(profileId) || isPublicProfile(profileId));
+        allow list: if isOwner(profileId);
+        allow create: if isValidId(profileId)
+          && isValidDateId(dateId)
+          && isValidDailyView(incoming(), profileId, dateId)
+          && isPublicProfile(profileId)
+          && incoming().views == 1;
+        allow update: if isValidId(profileId)
+          && isValidDateId(dateId)
+          && isValidDailyView(incoming(), profileId, dateId)
+          && isPublicProfile(profileId)
+          && incoming().profile_id == existing().profile_id
+          && incoming().date == existing().date
+          && incoming().views == existing().views + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly(['views']);
+        allow delete: if isOwner(profileId) && isValidId(profileId) && isValidDateId(dateId);
+      }
+    }
+  }
+}

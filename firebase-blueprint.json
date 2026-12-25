@@ -1,0 +1,419 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account metadata storing PII isolated from public bio profiles.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Maps a unique public username slug to its owning profile ID.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9][a-z0-9-]{2,29}$"
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "profile_id", "createdAt"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "CreatorBio public profile configuration and visual theme settings (no PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9][a-z0-9-]{2,29}$"
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "avatar_url": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "accent_color": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "font_family": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["stacked", "left"]
+        },
+        "button_style": {
+          "type": "string",
+          "enum": ["solid", "soft", "outline"]
+        },
+        "background_style": {
+          "type": "string",
+          "enum": ["plain", "soft", "gradient", "dots", "grid", "sunset", "video"]
+        },
+        "background_video_path": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "background_overlay_opacity": {
+          "type": "number"
+        },
+        "link_card_size": {
+          "type": "string",
+          "enum": ["compact", "standard", "wide"]
+        },
+        "link_card_shape": {
+          "type": "string",
+          "enum": ["oval", "rounded", "square"]
+        },
+        "link_card_color": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "link_card_position": {
+          "type": "string",
+          "enum": ["left", "center", "right"]
+        },
+        "link_card_opacity": {
+          "type": "number"
+        },
+        "product_card_size": {
+          "type": "string",
+          "enum": ["compact", "standard", "wide"]
+        },
+        "product_card_shape": {
+          "type": "string",
+          "enum": ["oval", "rounded", "square"]
+        },
+        "product_card_color": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "product_card_position": {
+          "type": "string",
+          "enum": ["left", "center", "right"]
+        },
+        "product_card_opacity": {
+          "type": "number"
+        },
+        "socials": {
+          "type": "array",
+          "description": "Bounded list (max 9) of social platform/URL objects."
+        },
+        "seo_title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "seo_description": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "campaign_banner_url": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "is_public": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "display_name",
+        "bio",
+        "avatar_url",
+        "accent_color",
+        "font_family",
+        "layout",
+        "button_style",
+        "background_style",
+        "background_video_path",
+        "background_overlay_opacity",
+        "link_card_size",
+        "link_card_shape",
+        "link_card_color",
+        "link_card_position",
+        "link_card_opacity",
+        "product_card_size",
+        "product_card_shape",
+        "product_card_color",
+        "product_card_position",
+        "product_card_opacity",
+        "socials",
+        "seo_title",
+        "seo_description",
+        "is_public",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LinkItem": {
+      "title": "LinkItem",
+      "description": "Bio link item belonging to a creator profile.",
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "position": {
+          "type": "number"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "click_count": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "profile_id",
+        "title",
+        "url",
+        "description",
+        "icon",
+        "position",
+        "is_active",
+        "click_count",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "Affiliate product card belonging to a creator profile.",
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "price": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["", "shopee", "tiktok"]
+        },
+        "position": {
+          "type": "number"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "click_count": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "profile_id",
+        "title",
+        "url",
+        "description",
+        "image_url",
+        "price",
+        "badge",
+        "position",
+        "is_active",
+        "click_count",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProfileStats": {
+      "title": "ProfileStats",
+      "description": "Aggregated view and click counters for a creator profile.",
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "viewsTotal": {
+          "type": "number"
+        },
+        "clicksTotal": {
+          "type": "number"
+        },
+        "productClicksTotal": {
+          "type": "number"
+        }
+      },
+      "required": ["profile_id", "viewsTotal", "clicksTotal", "productClicksTotal"]
+    },
+    "DailyView": {
+      "title": "DailyView",
+      "description": "Daily aggregated profile view counter keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "views": {
+          "type": "number"
+        }
+      },
+      "required": ["profile_id", "date", "views"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user PII document readable and writable strictly by the owning user."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Public slug-to-profile lookup ensuring unique usernames atomically."
+    },
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Public creator bio configuration keyed by owner Firebase UID."
+    },
+    "/profiles/{profileId}/links/{linkId}": {
+      "schema": { "$ref": "#/entities/LinkItem" },
+      "description": "Subcollection of bio links belonging to a creator profile."
+    },
+    "/profiles/{profileId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "Subcollection of affiliate products belonging to a creator profile."
+    },
+    "/profiles/{profileId}/stats/{statId}": {
+      "schema": { "$ref": "#/entities/ProfileStats" },
+      "description": "Aggregated view/click counters (document ID: summary)."
+    },
+    "/profiles/{profileId}/dailyViews/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyView" },
+      "description": "Daily profile view counts keyed by YYYY-MM-DD."
+    }
+  }
+}
